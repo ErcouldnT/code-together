@@ -136,13 +136,19 @@ export function useQuill(
           handlers: { image: () => inserter.current?.choose() },
         },
         cursors: true,
+        // Only what this person typed can be undone. Left at Quill's default,
+        // the undo stack also holds the document arriving from the server (and
+        // from this browser's offline copy), so an undo past one's own typing
+        // "undid" the load: every character deleted, only the line breaks left
+        // standing — and that deletion synced to everyone as a real edit.
+        history: { userOnly: true },
         keyboard: { bindings: markdownBindings },
         syntax: syntaxOptions,
         // Quill routes both pasted files and dropped files here.
         uploader: {
           mimetypes: IMAGE_MIME_TYPES,
-          handler: (_range: unknown, files: File[]) => {
-            void inserter.current?.insert(files);
+          handler: (range: { index: number } | null, files: File[]) => {
+            void inserter.current?.insert(files, range?.index);
           },
         },
       },
@@ -160,16 +166,14 @@ export function useQuill(
     const uploader = instance.getModule("uploader") as {
       upload: (range: { index: number } | null, files: FileList | File[]) => void;
     };
-    const uploadImages = uploader.upload.bind(uploader);
     uploader.upload = (range, files) => {
       // Quill takes drops on a disabled editor too, and the server would
       // refuse what they lead to; better not to start an upload at all.
       if (!instance.isEnabled()) return;
-      const all = Array.from(files);
-      const isImage = (file: File) => IMAGE_MIME_TYPES.includes(file.type);
-      uploadImages(range, all.filter(isImage));
-      const others = all.filter((file) => !isImage(file));
-      if (others.length > 0) void inserter.current?.attach(others, range?.index);
+      // One queue, in the order they were dropped: pictures inline, the rest
+      // as attachment links. Splitting them into two loops started both at the
+      // same spot at the same time, and they came out shuffled together.
+      void inserter.current?.place(Array.from(files), range?.index);
     };
 
     const stopPasting = pasteMarkdown(instance);
@@ -246,7 +250,27 @@ export function useQuill(
     inserter.current = images;
     catchPastedDataUrls(quill, images);
 
+    // Files dropped anywhere else on the page — the margins, the toolbar, the
+    // title — used to make the browser open the file and leave the document.
+    // They go in at the cursor instead (the end, if there is none). Drops on
+    // the editor itself are Quill's, which places them where they fell.
+    const hasFiles = (event: DragEvent) => event.dataTransfer?.types.includes("Files") ?? false;
+    const onDragOver = (event: DragEvent) => {
+      if (hasFiles(event)) event.preventDefault();
+    };
+    const onDrop = (event: DragEvent) => {
+      if (!hasFiles(event)) return;
+      event.preventDefault();
+      if (quill.root.contains(event.target as Node) || !quill.isEnabled()) return;
+      const files = Array.from(event.dataTransfer?.files ?? []);
+      if (files.length > 0) void images.place(files);
+    };
+    window.addEventListener("dragover", onDragOver);
+    window.addEventListener("drop", onDrop);
+
     return () => {
+      window.removeEventListener("dragover", onDragOver);
+      window.removeEventListener("drop", onDrop);
       inserter.current = null;
       binding.destroy();
     };
@@ -269,7 +293,9 @@ export function useQuill(
   /*
    * A picture still climbing is lost on close whatever else is true: the bytes
    * live in this tab and nowhere else until the upload finishes. Unsent edits
-   * only matter here when there is no copy on this device to come back to.
+   * count too, even with a copy on this device: that copy only comes back if
+   * the same browser opens the same document again, and nobody closing a tab
+   * expects their last sentence to be waiting somewhere they will not look.
    */
   const saveState: SaveState = status === "offline"
     ? "offline"
@@ -277,7 +303,7 @@ export function useQuill(
       ? "saving"
       : "saved";
 
-  const unsaved = uploading > 0 || (pending && !onThisDevice);
+  const unsaved = uploading > 0 || pending;
 
   /*
    * The only moment the browser lets us speak up. `preventDefault` is what asks
@@ -290,6 +316,8 @@ export function useQuill(
     if (!unsaved) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
+      // Older Chrome and Safari only ask when this is set as well.
+      event.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);

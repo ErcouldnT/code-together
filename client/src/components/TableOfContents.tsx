@@ -141,9 +141,19 @@ export default function TableOfContents({ headings, overlay, onClose }: Props) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [overlay, onClose]);
 
-  // Keep the highlighted entry in view in a long outline.
+  // Keep the highlighted entry in view in a long outline — by scrolling the
+  // list's own box and nothing else. `scrollIntoView` also scrolls every
+  // ancestor, the page included: on a phone, dragging a selection past a
+  // heading moved the page under the finger and the selection ran off into
+  // text nobody meant to select.
   useEffect(() => {
-    list.current?.querySelector('[aria-current="location"]')?.scrollIntoView({ block: "nearest" });
+    const box = list.current;
+    const entry = box?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!box || !entry || box.scrollHeight <= box.clientHeight) return;
+    const outer = box.getBoundingClientRect();
+    const inner = entry.getBoundingClientRect();
+    if (inner.top < outer.top) box.scrollTop -= outer.top - inner.top;
+    else if (inner.bottom > outer.bottom) box.scrollTop += inner.bottom - outer.bottom;
   }, [current]);
 
   const jump = useCallback((heading: Heading) => {

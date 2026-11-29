@@ -30,9 +30,13 @@ export const IMAGE_MIME_TYPES = [
   "image/heif",
 ];
 
+function isImage(file: File): boolean {
+  return IMAGE_MIME_TYPES.includes(file.type);
+}
+
 export interface Inserter {
-  /** Upload, then place the pictures where the caret was when this was called. */
-  insert: (files: File[]) => Promise<void>;
+  /** Upload, then place the pictures at `at`, or where the caret was when this was called. */
+  insert: (files: File[], at?: number) => Promise<void>;
   /** Open a file picker and insert whatever comes back. */
   choose: () => void;
   /**
@@ -40,6 +44,12 @@ export interface Inserter {
    * it was dropped. `at` is the drop point; the caret when there is none.
    */
   attach: (files: File[], at?: number) => Promise<void>;
+  /**
+   * Pictures inline and everything else as attachment links, in the order
+   * given. Every call joins one queue, so two drops in a row land one after
+   * the other instead of interleaving.
+   */
+  place: (files: File[], at?: number) => Promise<void>;
 }
 
 export interface InserterOptions {
@@ -58,25 +68,19 @@ export function createInserter(
 ): Inserter {
   let uploading = 0;
 
-  async function insert(files: File[]): Promise<void> {
-    if (files.length === 0) return;
-    onError(null);
+  async function insert(files: File[], at?: number): Promise<void> {
+    return place(files.filter(isImage), at);
+  }
 
-    /*
-     * Where the pictures go, held as a Yjs *relative* position rather than an
-     * index.
-     *
-     * An index is a number about a document that is still being edited. While
-     * an upload is in flight somebody else in the room can type before this
-     * point, and then index 42 is no longer the place the caret was — the
-     * picture lands inside somebody else's sentence. A relative position is
-     * anchored to the character itself and survives that.
-     */
-    let anchor = Y.createRelativePositionFromTypeIndex(
-      text,
-      quill.getSelection()?.index ?? text.length,
-    );
-
+  /*
+   * Where the pictures go is held as a Yjs *relative* position rather than an
+   * index. An index is a number about a document that is still being edited:
+   * while an upload is in flight somebody else can type before this point, and
+   * the picture would land inside their sentence. A relative position is
+   * anchored to the character itself and survives that.
+   */
+  async function insertNow(files: File[], start: Y.RelativePosition): Promise<Y.RelativePosition> {
+    let anchor = start;
     for (const file of files) {
       uploading += 1;
       onBusy(uploading);
@@ -100,6 +104,7 @@ export function createInserter(
         onBusy(uploading);
       }
     }
+    return anchor;
   }
 
   function choose(): void {
@@ -121,13 +126,11 @@ export function createInserter(
    * the reader sees it was there — and the text is theirs to remove.
    */
   async function attach(files: File[], at?: number): Promise<void> {
-    if (files.length === 0) return;
-    onError(null);
-    let anchor = Y.createRelativePositionFromTypeIndex(
-      text,
-      at ?? quill.getSelection()?.index ?? text.length,
-    );
+    return place(files.filter(file => !isImage(file)), at);
+  }
 
+  async function attachNow(files: File[], start: Y.RelativePosition): Promise<Y.RelativePosition> {
+    let anchor = start;
     for (const file of files) {
       uploading += 1;
       onBusy(uploading);
@@ -153,10 +156,28 @@ export function createInserter(
         uploading -= 1;
         onBusy(uploading);
       }
-    }
+    }    return anchor;
   }
 
-  return { insert, choose, attach };
+  let queue: Promise<void> = Promise.resolve();
+
+  function place(files: File[], at?: number): Promise<void> {
+    if (files.length === 0) return queue;
+    // Where it goes is fixed now, at the moment of the drop, and held as a
+    // relative position so typing elsewhere while it uploads cannot move it.
+    let anchor = Y.createRelativePositionFromTypeIndex(text, at ?? quill.getSelection()?.index ?? text.length);
+    onError(null);
+    queue = queue.then(async () => {
+      for (const file of files) {
+        anchor = isImage(file)
+          ? await insertNow([file], anchor)
+          : await attachNow([file], anchor);
+      }
+    }).catch(() => {});
+    return queue;
+  }
+
+  return { insert, choose, attach, place };
 }
 
 /**
