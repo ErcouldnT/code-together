@@ -2486,3 +2486,25 @@ button.expiry-badge {
     calc(50% - 105.5mm) calc(1rem + 7mm),
     calc(50% - 104.75mm) calc(1rem + 7mm);
 }
+
+.admin-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.admin-actions-row input,
+.admin-actions-row select {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background-color: var(--sheet-bg);
+  color: var(--text);
+  padding: 0.25rem 0.5rem;
+  font: inherit;
+}
+
+.admin-danger {
+  color: #d33;
+}

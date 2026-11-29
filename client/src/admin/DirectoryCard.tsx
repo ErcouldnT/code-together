@@ -13,6 +13,7 @@ import { language, t } from "../i18n";
 import { formatBytes } from "./AdminPage";
 import { ago, countryName, flag, stamp } from "./format";
 import Origin, { Address, Country, type OriginFilter } from "./Origin";
+import DocumentActions from "./DocumentActions";
 
 /**
  * Every document on the server, each a link that opens it in a new tab —
@@ -202,7 +203,7 @@ export default function DirectoryCard({ preset }: { preset: Preset | null }) {
 
       {page && shown > 0 && (
         <ul className="admin-directory">
-          {page.documents.map((entry) => <Row key={entry.id} entry={entry} onFilter={filter} />)}
+          {page.documents.map((entry) => <Row key={entry.id} entry={entry} onFilter={filter} onDeleted={() => setReload((n) => n + 1)} />)}
         </ul>
       )}
 
@@ -237,7 +238,7 @@ export default function DirectoryCard({ preset }: { preset: Preset | null }) {
   );
 }
 
-function Row({ entry, onFilter }: { entry: DirectoryEntry; onFilter: (filter: OriginFilter) => void }) {
+function Row({ entry, onFilter, onDeleted }: { entry: DirectoryEntry; onFilter: (filter: OriginFilter) => void; onDeleted: () => void }) {
   const [open, setOpen] = useState(false);
   const edited = entry.editedAt ?? entry.updatedAt;
   return (
@@ -282,12 +283,12 @@ function Row({ entry, onFilter }: { entry: DirectoryEntry; onFilter: (filter: Or
         </button>
       </dl>
 
-      {open && <Detail id={entry.id} onFilter={onFilter} />}
+      {open && <Detail id={entry.id} onFilter={onFilter} onDeleted={onDeleted} />}
     </li>
   );
 }
 
-function Detail({ id, onFilter }: { id: string; onFilter: (filter: OriginFilter) => void }) {
+function Detail({ id, onFilter, onDeleted }: { id: string; onFilter: (filter: OriginFilter) => void; onDeleted: () => void }) {
   const [detail, setDetail] = useState<DocumentDetail | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -316,6 +317,7 @@ function Detail({ id, onFilter }: { id: string; onFilter: (filter: OriginFilter)
           {t("admin.detailAttachments", { files: count.format(detail.attachments.files), size: formatBytes(detail.attachments.bytes) })}
         </span>
       </p>
+      <DocumentActions id={id} onDeleted={onDeleted} />
       <h3 className="admin-subheading">{t("admin.editorsHeading")}</h3>
       {detail.editors.length === 0
         ? <p className="admin-muted">{t("admin.noEditors")}</p>

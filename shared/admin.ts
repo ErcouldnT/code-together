@@ -40,6 +40,9 @@ export const LIMITS = {
   // automatic cleanup, run hourly
   emptyDocumentHours: { unit: "hours", min: 1, max: 24 * 365, zero: "off" },
   abandonedDocumentDays: { unit: "days", min: 1, max: 3650, zero: "off" },
+  // version history
+  snapshotEveryMs: { unit: "ms", min: 60 * 1000, max: 24 * 60 * 60 * 1000 },
+  snapshotKeep: { unit: "count", min: 1, max: 1000 },
 } as const satisfies Record<string, LimitSpec>;
 
 export type LimitKey = keyof typeof LIMITS;
@@ -62,6 +65,8 @@ export const SIZE_LIMIT_KEYS: LimitKey[] = [
 ];
 
 export const CLEANUP_KEYS: LimitKey[] = ["emptyDocumentHours", "abandonedDocumentDays"];
+
+export const SNAPSHOT_KEYS: LimitKey[] = ["snapshotEveryMs", "snapshotKeep"];
 
 export function isLimitKey(value: string): value is LimitKey {
   return Object.hasOwn(LIMITS, value);

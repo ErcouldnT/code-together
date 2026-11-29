@@ -4,6 +4,7 @@ import {
   LIMITS,
   RATE_LIMIT_KEYS,
   SIZE_LIMIT_KEYS,
+  SNAPSHOT_KEYS,
   type AdminOverview,
   type LimitKey,
   type Limits,
@@ -286,6 +287,13 @@ function Dashboard({ overview, onRefresh, onSaved }: DashboardProps) {
         title={t("admin.auto")}
         note={t("admin.autoNote")}
         keys={CLEANUP_KEYS}
+        overview={overview}
+        onSaved={onSaved}
+      />
+      <LimitsForm
+        title={t("admin.snapshots")}
+        note={t("admin.snapshotsNote")}
+        keys={SNAPSHOT_KEYS}
         overview={overview}
         onSaved={onSaved}
       />

@@ -21,12 +21,12 @@ import { storageUsage } from "./storage.js";
  */
 
 /** The whole admin surface vanishes without an admin. */
-function enabled(_req: Request, res: Response, next: NextFunction): void {
+export function enabled(_req: Request, res: Response, next: NextFunction): void {
   if (!adminEnabled) res.sendStatus(404);
   else next();
 }
 
-async function signedIn(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function signedIn(req: Request, res: Response, next: NextFunction): Promise<void> {
   // resolved once per request by `resolveAdmin` when the app mounts it
   const admin = typeof res.locals.admin === "boolean" ? res.locals.admin : await isAdminRequest(req.headers);
   if (!admin) res.status(401).json({ error: "not-signed-in" });

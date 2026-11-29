@@ -12,6 +12,7 @@ import { closeDatabase, runMigrations } from "./db/index.js";
 import { automaticCleanup } from "./cleanup.js";
 import { contentsOf, referencedUploads, storedContents } from "./documents.js";
 import { env, isProduction } from "./env.js";
+import { adminDocumentRoutes } from "./adminDocuments.js";
 import { editRoutes } from "./edits.js";
 import { PAGE_NUMBER_POSITIONS, renderPdf, type PageNumberPosition } from "./pdf.js";
 import { expireDue, expiryRoutes, pruneTombstones } from "./expiry.js";
@@ -152,6 +153,11 @@ app.use("/api", resolveAdmin);
 app.use(accessRoutes());
 
 // The admin screen's API — absent unless ADMIN_EMAIL and ADMIN_PASSWORD are set.
+app.use(adminDocumentRoutes({
+  expired: (id) => roomEvents(io).expired(id),
+  changed: (id, expiresAt) => roomEvents(io).changed(id, expiresAt),
+  accessChanged: (id) => io.in(id).disconnectSockets(true),
+}));
 app.use(adminRoutes());
 
 // Documents that delete themselves. The events reach the socket server

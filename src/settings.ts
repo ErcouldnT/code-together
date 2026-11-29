@@ -32,6 +32,8 @@ export function defaultLimits(): Limits {
     // something an operator turns on, not something an upgrade does.
     emptyDocumentHours: 0,
     abandonedDocumentDays: env.documentTtlDays,
+    snapshotEveryMs: env.snapshotEveryMs,
+    snapshotKeep: env.snapshotKeep,
   };
 }
 

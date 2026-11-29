@@ -5,7 +5,7 @@ import type { DeltaOp } from "../shared/events.js";
 import { TEXT_KEY } from "../shared/ydoc.js";
 import { db } from "./db/index.js";
 import { documentSnapshots } from "./db/schema.js";
-import { env } from "./env.js";
+import { limits } from "./settings.js";
 
 /**
  * Version history.
@@ -51,7 +51,7 @@ export function takeSnapshot(documentId: string, doc: Y.Doc, now = Date.now()): 
   const last = newest(documentId);
 
   if (last) {
-    if (now - last.createdAt.getTime() < env.snapshotEveryMs) return false;
+    if (now - last.createdAt.getTime() < limits().snapshotEveryMs) return false;
     // Encoding is deterministic for a given document, so identical bytes mean
     // nothing has changed — which happens when a room is opened and closed
     // without being touched.
@@ -74,7 +74,7 @@ function prune(documentId: string): void {
     .where(eq(documentSnapshots.documentId, documentId))
     .orderBy(desc(documentSnapshots.createdAt))
     .limit(1)
-    .offset(Math.max(1, env.snapshotKeep) - 1)
+    .offset(Math.max(1, limits().snapshotKeep) - 1)
     .get();
   if (!cutoff) return;
 
