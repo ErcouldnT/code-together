@@ -1,4 +1,5 @@
 import Quill from "quill";
+import type TableModule from "quill/modules/table";
 import QuillCursors from "quill-cursors";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { QuillBinding } from "y-quill";
@@ -25,9 +26,20 @@ const TOOLBAR_OPTIONS = [
   [{ color: [] }, { background: [] }],
   [{ script: "sub" }, { script: "super" }],
   [{ align: [] }],
-  ["link", "image", "blockquote", "code-block"],
+  ["link", "image", "blockquote", "code-block", "table"],
+  // Shown only while the cursor is in a table (see .ql-toolbar[data-in-table]).
+  ["table-row", "table-column", "table-delete-row", "table-delete-column", "table-delete"],
   ["clean"],
 ];
+
+/** The table actions behind the toolbar buttons above, by Quill table module method. */
+const TABLE_ACTIONS = {
+  "table-row": "insertRowBelow",
+  "table-column": "insertColumnRight",
+  "table-delete-row": "deleteRow",
+  "table-delete-column": "deleteColumn",
+  "table-delete": "deleteTable",
+} as const;
 
 /** Something the user needs to know, because the alternative is typing into a void. */
 const message = (reason: JoinErrorReason | UpdateRejection): string => t(`problem.${reason}`);
@@ -125,6 +137,8 @@ export function useQuill(
     const editor = document.createElement("div");
     wrapper.append(editor);
 
+    // Read only when a button is pressed, by which time `instance` exists.
+    const tableModule = () => instance.getModule("table") as TableModule | undefined;
     const instance = new Quill(editor, {
       theme: "snow",
       placeholder: t("editor.placeholder"),
@@ -133,7 +147,14 @@ export function useQuill(
           container: TOOLBAR_OPTIONS,
           // Without this the button keeps Quill's own behaviour, which is to
           // embed the picture as base64 — the one thing uploads exist to stop.
-          handlers: { image: () => inserter.current?.choose() },
+          handlers: {
+            image: () => inserter.current?.choose(),
+            table: () => tableModule()?.insertTable(3, 3),
+            ...Object.fromEntries(Object.entries(TABLE_ACTIONS).map(([name, method]) => [
+              name,
+              () => tableModule()?.[method](),
+            ])),
+          },
         },
         cursors: true,
         // Only what this person typed can be undone. Left at Quill's default,
@@ -142,6 +163,7 @@ export function useQuill(
         // "undid" the load: every character deleted, only the line breaks left
         // standing — and that deletion synced to everyone as a real edit.
         history: { userOnly: true },
+        table: true,
         keyboard: { bindings: markdownBindings },
         syntax: syntaxOptions,
         // Quill routes both pasted files and dropped files here.
@@ -157,6 +179,17 @@ export function useQuill(
     // then. Typing before then would not be lost — Yjs merges it — but writing
     // into a document that is about to fill in around you reads as a bug.
     instance.disable();
+
+    const bar = (instance.getModule("toolbar") as { container?: HTMLElement } | undefined)?.container;
+    for (const name of ["table", ...Object.keys(TABLE_ACTIONS)] as ("table" | keyof typeof TABLE_ACTIONS)[]) {
+      bar?.querySelector(`.ql-${name}`)?.setAttribute("title", t(`table.${name}`));
+    }
+
+    // The row and column buttons only mean something inside a table.
+    instance.on("editor-change", () => {
+      const inTable = tableModule()?.getTable()[0] != null;
+      if (bar) bar.dataset.inTable = inTable ? "true" : "false";
+    });
     /*
      * The uploader only passes on files whose type is in `mimetypes`, and
      * silently drops the rest. Its `upload` is the single point both a drop and

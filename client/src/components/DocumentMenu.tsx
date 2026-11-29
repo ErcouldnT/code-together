@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { chooseLanguage, language, LANGUAGE_NAMES, LANGUAGES, t } from "../i18n";
 import { recentDocuments, type RecentDocument } from "../recent";
 import { setTheme, THEMES, useTheme } from "../theme";
+import { setViewPref, useViewPrefs } from "../viewPrefs";
+import { NUMBER_POSITIONS, pdfUrl, saveNumbers, savedNumbers, sharePdf, type NumberPosition } from "../pdf";
 
 /**
  * Everything you can do to a document that is not typing in it: start a new
@@ -23,6 +25,9 @@ export default function DocumentMenu(
   { documentId, onShowHistory, onShowAttachments, onNewDocument, onUnlock, onSetExpiry }: Props,
 ) {
   const theme = useTheme();
+  const view = useViewPrefs();
+  const [numbers, setNumbers] = useState<NumberPosition>(savedNumbers);
+  const [sharing, setSharing] = useState(false);
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<RecentDocument[]>([]);
   const root = useRef<HTMLDivElement>(null);
@@ -105,6 +110,46 @@ export default function DocumentMenu(
           >
             {t("menu.markdown")}
           </a>
+          {/* Rendered on the server, so the file is the same on every
+              device and on paper. */}
+          <a
+            className="menu-item"
+            role="menuitem"
+            href={pdfUrl(documentId, numbers)}
+            onClick={() => setOpen(false)}
+          >
+            {t("menu.pdf")}
+          </a>
+          <button
+            type="button"
+            className="menu-item"
+            role="menuitem"
+            disabled={sharing}
+            onClick={() => {
+              setSharing(true);
+              void sharePdf(documentId, document.title, numbers).finally(() => {
+                setSharing(false);
+                setOpen(false);
+              });
+            }}
+          >
+            {t(sharing ? "menu.pdfPreparing" : "menu.sharePdf")}
+          </button>
+          <label className="menu-item menu-select">
+            {t("menu.pageNumbers")}
+            <select
+              value={numbers}
+              onChange={(event) => {
+                const value = event.target.value as NumberPosition;
+                setNumbers(value);
+                saveNumbers(value);
+              }}
+            >
+              {NUMBER_POSITIONS.map((position) => (
+                <option key={position} value={position}>{t(`pageNumbers.${position}`)}</option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             className="menu-item"
@@ -170,6 +215,14 @@ export default function DocumentMenu(
               ))}
             </>
           )}
+
+          <p className="menu-heading">{t("menu.view")}</p>
+          {(["pages", "ruler"] as const).map((key) => (
+            <label key={key} className="menu-item menu-select">
+              {t(`view.${key}`)}
+              <input type="checkbox" checked={view[key]} onChange={(event) => setViewPref(key, event.target.checked)} />
+            </label>
+          ))}
 
           <p className="menu-heading">{t("menu.theme")}</p>
           <div className="menu-languages">

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "react-router-dom";
 import TabBar from "./components/TabBar";
+import { useViewPrefs } from "./viewPrefs";
 import type { AccessInfo } from "@shared/access";
 import { fetchAccess } from "./access";
 import AttachmentsPanel from "./components/AttachmentsPanel";
@@ -146,6 +147,7 @@ function DocumentView({ documentId, access, onExpired }: DocumentViewProps) {
   const wide = useMediaQuery(WIDE);
   const [contentsOpen, setContentsOpen] = useContentsOpen(wide);
   const headings = useHeadings(quill);
+  const view = useViewPrefs();
   const closeContents = useCallback(() => setContentsOpen(false), [setContentsOpen]);
 
   return (
@@ -220,6 +222,8 @@ function DocumentView({ documentId, access, onExpired }: DocumentViewProps) {
         ref={containerRef}
         data-readonly={readOnly || undefined}
         data-toc={(contentsOpen && wide) || undefined}
+        data-pages={view.pages || undefined}
+        data-ruler={view.ruler || undefined}
       />
 
       {!ready && editorArea && createPortal(<DocumentSkeleton problem={problem} />, editorArea)}

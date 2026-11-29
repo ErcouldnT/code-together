@@ -147,6 +147,27 @@ function blockTag(block: Record<string, unknown>): string {
   return "p";
 }
 
+/**
+ * A run of table cells starting at `start`, grouped into rows. Quill keeps a
+ * table as one line per cell, each carrying its row's id as the `table`
+ * format, so a row is consecutive cells with the same id.
+ */
+export function tableRows(lines: Line[], start: number): { rows: Line[][]; end: number } {
+  const rows: Line[][] = [];
+  let end = start;
+  let rowId: unknown;
+  while (end < lines.length && typeof lines[end]!.block.table === "string") {
+    const line = lines[end]!;
+    if (line.block.table !== rowId) {
+      rows.push([]);
+      rowId = line.block.table;
+    }
+    rows[rows.length - 1]!.push(line);
+    end++;
+  }
+  return { rows, end };
+}
+
 export function toHtml(ops: DeltaOp[]): string {
   const out: string[] = [];
   /** open list tags, outermost first — one entry per indent level */
@@ -156,7 +177,20 @@ export function toHtml(ops: DeltaOp[]): string {
     while (open.length > downTo) out.push(`</${open.pop()}>`);
   };
 
-  for (const line of toLines(ops)) {
+  const lines = toLines(ops);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (typeof line.block.table === "string") {
+      closeLists(0);
+      const rows = tableRows(lines, i);
+      out.push("<table>");
+      for (const row of rows.rows) {
+        out.push(`<tr>${row.map((cell) => `<td>${cell.segments.map(inlineHtml).join("")}</td>`).join("")}</tr>`);
+      }
+      out.push("</table>");
+      i = rows.end - 1;
+      continue;
+    }
     const tag = blockTag(line.block);
     const content = line.segments.map(inlineHtml).join("");
 
@@ -191,7 +225,11 @@ export function toHtml(ops: DeltaOp[]): string {
 }
 
 /** Wrap the body so the file opens as a document rather than a fragment. */
-export function toHtmlDocument(title: string, ops: DeltaOp[]): string {
+export function toHtmlDocument(title: string, ops: DeltaOp[], options: { print?: boolean } = {}): string {
+  // On paper the page sets the width and the margins; on screen a column reads better.
+  const body = options.print
+    ? "body { margin: 0; font: 11pt/1.5 'DejaVu Serif', Georgia, serif; }"
+    : "body { margin: 0 auto; max-width: 40rem; padding: 2rem 1rem; font: 16px/1.6 Georgia, serif; }";
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -199,11 +237,15 @@ export function toHtmlDocument(title: string, ops: DeltaOp[]): string {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title>
 <style>
-body { margin: 0 auto; max-width: 40rem; padding: 2rem 1rem; font: 16px/1.6 Georgia, serif; }
-img { max-width: 100%; }
+${body}
+img { max-width: 100%; break-inside: avoid; }
+tr { break-inside: avoid; }
+h1, h2, h3, h4 { break-after: avoid; }
 pre { background: #f0f0f0; border-radius: 3px; padding: 0.75rem; overflow-x: auto; }
 blockquote { border-left: 4px solid #ccc; margin-left: 0; padding-left: 1rem; }
 li:has(> input[type="checkbox"]) { list-style: none; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+td { border: 1px solid #999; padding: 0.3em 0.5em; vertical-align: top; }
 </style>
 </head>
 <body>
@@ -268,8 +310,22 @@ export function toMarkdown(ops: DeltaOp[]): string {
     }
   };
 
-  for (const line of toLines(ops)) {
+  const lines = toLines(ops);
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
     const block = line.block;
+    if (typeof block.table === "string") {
+      endCode();
+      const { rows, end } = tableRows(lines, i);
+      const width = Math.max(...rows.map((row) => row.length));
+      const cell = (l: Line | undefined) => (l?.segments.map(inlineMarkdown).join("") ?? "").replace(/\|/g, "\\|");
+      rows.forEach((row, r) => {
+        out.push(`| ${Array.from({ length: width }, (_, c) => cell(row[c])).join(" | ")} |`);
+        if (r === 0) out.push(`|${" --- |".repeat(width)}`);
+      });
+      i = end - 1;
+      continue;
+    }
     // Inside a fence the text is code, so none of the inline marks apply.
     const raw = line.segments.map((s) => s.text ?? "").join("");
     const content = line.segments.map(inlineMarkdown).join("");

@@ -2379,3 +2379,110 @@ button.expiry-badge {
   align-items: center;
   color: var(--icon);
 }
+
+/* Tables. Quill draws the grid; these give it borders that follow the theme. */
+.ql-editor table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  margin: 0.5em 0;
+}
+
+.ql-editor td {
+  border: 1px solid var(--border);
+  padding: 0.3em 0.5em;
+  vertical-align: top;
+}
+
+/* Row and column buttons: only while the cursor is in a table. */
+.ql-toolbar .ql-formats:has(.ql-table-row) {
+  display: none;
+}
+
+.ql-toolbar[data-in-table="true"] .ql-formats:has(.ql-table-row) {
+  display: inline-block;
+}
+
+.ql-toolbar .ql-table-row::before,
+.ql-toolbar .ql-table-column::before,
+.ql-toolbar .ql-table-delete-row::before,
+.ql-toolbar .ql-table-delete-column::before,
+.ql-toolbar .ql-table-delete::before {
+  color: var(--icon);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.ql-toolbar .ql-table-row::before { content: "+≡"; }
+.ql-toolbar .ql-table-column::before { content: "+⦀"; }
+.ql-toolbar .ql-table-delete-row::before { content: "−≡"; }
+.ql-toolbar .ql-table-delete-column::before { content: "−⦀"; }
+.ql-toolbar .ql-table-delete::before { content: "✕▦"; }
+
+.menu-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.menu-select select {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background-color: var(--panel-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+/*
+ * A4 page view: the sheet takes the PDF's measurements — 210mm wide, the same
+ * margins and type — so a line breaks on screen where it breaks on paper. The
+ * dashed lines mark where a page would end; they are a guide, since on paper
+ * every page starts again below its own top margin.
+ */
+.container[data-pages] .ql-editor {
+  width: 210mm;
+  max-width: none;
+  min-height: 297mm;
+  box-sizing: border-box;
+  padding: 20mm 18mm;
+  font: 11pt/1.5 "DejaVu Serif", Georgia, serif;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(297mm - 1px),
+    var(--border) calc(297mm - 1px),
+    var(--border) 297mm
+  );
+}
+
+.container[data-pages] .ql-container.ql-snow {
+  overflow-x: auto;
+  justify-content: safe center;
+}
+
+/*
+ * Rulers in centimetres along the top and left of the sheet: long ticks every
+ * centimetre, short ones every 5mm. Drawn as backgrounds of the area around
+ * the sheet so nothing is added inside the editable text.
+ */
+.container[data-ruler] .ql-container.ql-snow {
+  padding-top: calc(1rem + 7mm);
+  padding-left: calc(1rem + 7mm);
+  background-image:
+    repeating-linear-gradient(to right, var(--icon) 0 1px, transparent 1px 10mm),
+    repeating-linear-gradient(to right, var(--border) 0 1px, transparent 1px 5mm),
+    repeating-linear-gradient(to bottom, var(--icon) 0 1px, transparent 1px 10mm),
+    repeating-linear-gradient(to bottom, var(--border) 0 1px, transparent 1px 5mm);
+  background-repeat: no-repeat;
+  background-size: 210mm 4mm, 210mm 2.5mm, 4mm 100%, 2.5mm 100%;
+  background-position:
+    /* a percentage already centres the image itself; +3.5mm follows the
+       sheet, which the wider left padding moved half of 7mm to the right */
+    calc(50% + 3.5mm) 1rem,
+    calc(50% + 3.5mm) calc(1rem + 1.5mm),
+    /* just left of the sheet: its left edge is the centre less 105mm, plus
+       the 3.5mm shift; a percentage here counts from the image's own width */
+    calc(50% - 105.5mm) calc(1rem + 7mm),
+    calc(50% - 104.75mm) calc(1rem + 7mm);
+}

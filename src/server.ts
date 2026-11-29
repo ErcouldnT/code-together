@@ -13,6 +13,7 @@ import { automaticCleanup } from "./cleanup.js";
 import { contentsOf, referencedUploads, storedContents } from "./documents.js";
 import { env, isProduction } from "./env.js";
 import { editRoutes } from "./edits.js";
+import { PAGE_NUMBER_POSITIONS, renderPdf, type PageNumberPosition } from "./pdf.js";
 import { expireDue, expiryRoutes, pruneTombstones } from "./expiry.js";
 import { toHtmlDocument, toMarkdown } from "./export.js";
 import { closeAllRooms, peekRoom, ROOM_ID, roomStats } from "./rooms.js";
@@ -168,9 +169,8 @@ app.use(attachmentRoutes((documentId) => io.to(documentId).emit("attachments-cha
 /**
  * Take the document away as a file.
  *
- * PDF is deliberately not here: the print stylesheet already lays the document
- * out on paper, so the browser's own "save as PDF" does it with no renderer to
- * ship, no fonts to embed and nothing to keep working.
+ * PDF is rendered here by Chromium (see pdf.ts) so the file is the same on
+ * every device; `numbers` places page numbers, or leaves them out.
  */
 app.get("/api/documents/:id/export", (req, res) => {
   const id = req.params.id;
@@ -180,13 +180,30 @@ app.get("/api/documents/:id/export", (req, res) => {
   }
   if (!allowed(req, res, id, "read")) return;
 
-  const format = req.query.format === "md" ? "md" : "html";
+  const format = req.query.format === "md" ? "md" : req.query.format === "pdf" ? "pdf" : "html";
   // The live copy when somebody has the room open, because the stored one is
   // up to a save interval behind and "my last sentence is missing" is a bug.
   const live = peekRoom(id);
   const contents = live ? contentsOf(id, live.doc) : storedContents(id);
   if (!contents) {
     res.sendStatus(404);
+    return;
+  }
+
+  if (format === "pdf") {
+    const numbers = PAGE_NUMBER_POSITIONS.includes(req.query.numbers as PageNumberPosition)
+      ? req.query.numbers as PageNumberPosition
+      : "none";
+    renderPdf(toHtmlDocument(contents.title, contents.ops, { print: true }), `http://127.0.0.1:${env.port}`, numbers)
+      .then((pdf) => {
+        res.setHeader("content-type", "application/pdf");
+        res.setHeader("content-disposition", `attachment; filename="${filename(contents.title, id, "pdf")}"`);
+        res.send(Buffer.from(pdf));
+      })
+      .catch((error: unknown) => {
+        console.error("[pdf]", error);
+        res.status(503).json({ error: "pdf-unavailable" });
+      });
     return;
   }
 

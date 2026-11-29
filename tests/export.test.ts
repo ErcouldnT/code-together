@@ -229,3 +229,25 @@ describe("Markdown export", () => {
     assert.equal(md, `[site](https://example.com)bad![](/uploads/${"b".repeat(64)}.webp)\n`);
   });
 });
+
+describe("tables", () => {
+  const ops = [
+    { insert: "a" }, { insert: "\n", attributes: { table: "row-1" } },
+    { insert: "b" }, { insert: "\n", attributes: { table: "row-1" } },
+    { insert: "c" }, { insert: "\n", attributes: { table: "row-2" } },
+    { insert: "d|e" }, { insert: "\n", attributes: { table: "row-2" } },
+    { insert: "after\n" },
+  ];
+
+  it("exports cells grouped into rows as HTML", () => {
+    assert.equal(
+      toHtml(ops),
+      "<table>\n<tr><td>a</td><td>b</td></tr>\n<tr><td>c</td><td>d|e</td></tr>\n</table>\n<p>after</p>",
+    );
+  });
+
+  it("exports a pipe table to Markdown", () => {
+    const md = toMarkdown(ops);
+    assert.match(md, /\| a \| b \|\n\| --- \| --- \|\n\| c \| d\\\|e \|/);
+  });
+});
