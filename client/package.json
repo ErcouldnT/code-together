@@ -10,10 +10,12 @@
     "typecheck": "tsc -b --noEmit"
   },
   "dependencies": {
+    "@types/pdfmake": "^0.3.5",
     "better-auth": "^1.7.7",
     "date-fns": "^4.4.0",
     "highlight.js": "^11.12.0",
     "nanoid": "^6.0.1",
+    "pdfmake": "^0.3.15",
     "qrcode-generator": "^1.5.2",
     "quill": "^2.0.3",
     "quill-cursors": "^4.3.0",

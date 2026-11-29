@@ -9,6 +9,12 @@ export default defineConfig({
   resolve: {
     alias: { "@shared": shared },
   },
+  build: {
+    // The editor (Quill, Yjs, highlight.js) is one ~850 kB chunk, and pdfmake
+    // and its fonts are two of similar size that load only when a PDF is
+    // asked for. Past 900 kB something new has crept in: look before raising.
+    chunkSizeWarningLimit: 900,
+  },
   server: {
     // `npm run dev` in one shell, `npm run client:dev` in another.
     proxy: {

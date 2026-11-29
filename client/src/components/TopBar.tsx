@@ -3,6 +3,7 @@ import { dateTimeFormat, t } from "../i18n";
 import type { SaveState } from "../useQuill";
 import DocumentMenu from "./DocumentMenu";
 import SaveStateBadge from "./SaveState";
+import type { PdfSource } from "../pdf";
 
 /**
  * The document's own row: what it is called, and what you can do with it.
@@ -33,6 +34,7 @@ interface Props {
   /** absent for a reader, who cannot change it */
   onSetExpiry?: () => void;
   onShare: () => void;
+  getPdfSource?: () => PdfSource | null;
 }
 
 const when = dateTimeFormat({ dateStyle: "medium", timeStyle: "short" });
@@ -101,6 +103,7 @@ export default function TopBar(
     expiresAt,
     onSetExpiry,
     onShare,
+    getPdfSource,
   }: Props,
 ) {
   return (
@@ -167,6 +170,7 @@ export default function TopBar(
         onNewDocument={onNewDocument}
         onUnlock={onUnlock}
         onSetExpiry={onSetExpiry}
+        getPdfSource={getPdfSource}
       />
     </header>
   );

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "react-router-dom";
+import ImageViewer from "./components/ImageViewer";
 import TabBar from "./components/TabBar";
 import { useViewPrefs } from "./viewPrefs";
 import type { AccessInfo } from "@shared/access";
@@ -148,6 +149,21 @@ function DocumentView({ documentId, access, onExpired }: DocumentViewProps) {
   const [contentsOpen, setContentsOpen] = useContentsOpen(wide);
   const headings = useHeadings(quill);
   const view = useViewPrefs();
+  const [viewing, setViewing] = useState<{ images: string[]; start: number } | null>(null);
+
+  // A tap on a picture in the document opens it in the viewer, with every
+  // other picture in the document a swipe away.
+  useEffect(() => {
+    if (!quill) return;
+    const onClick = (event: MouseEvent) => {
+      const target = event.target as HTMLElement;
+      if (!(target instanceof HTMLImageElement)) return;
+      const all = Array.from(quill.root.querySelectorAll("img"));
+      setViewing({ images: all.map((img) => img.src), start: Math.max(0, all.indexOf(target)) });
+    };
+    quill.root.addEventListener("click", onClick);
+    return () => quill.root.removeEventListener("click", onClick);
+  }, [quill]);
   const closeContents = useCallback(() => setContentsOpen(false), [setContentsOpen]);
 
   return (
@@ -168,6 +184,7 @@ function DocumentView({ documentId, access, onExpired }: DocumentViewProps) {
         expiresAt={expiresAt}
         onSetExpiry={readOnly ? undefined : () => setDialog("expiry")}
         onShare={() => setDialog("share")}
+        getPdfSource={() => (quill ? { title, ops: quill.getContents().ops } : null)}
         contentsOpen={contentsOpen}
         onToggleContents={() => setContentsOpen(!contentsOpen)}
       />
@@ -216,6 +233,7 @@ function DocumentView({ documentId, access, onExpired }: DocumentViewProps) {
       {/* One place for status, loading or not: the skeleton is the shape of the
           document, the notice bar is the words about it. */}
       <ConnectionStatus status={status} problem={problem} uploading={uploading} />
+      {viewing && <ImageViewer images={viewing.images} start={viewing.start} onClose={() => setViewing(null)} />}
 
       <div
         className="container"

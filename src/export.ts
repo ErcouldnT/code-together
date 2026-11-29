@@ -225,11 +225,8 @@ export function toHtml(ops: DeltaOp[]): string {
 }
 
 /** Wrap the body so the file opens as a document rather than a fragment. */
-export function toHtmlDocument(title: string, ops: DeltaOp[], options: { print?: boolean } = {}): string {
-  // On paper the page sets the width and the margins; on screen a column reads better.
-  const body = options.print
-    ? "body { margin: 0; font: 11pt/1.5 'DejaVu Serif', Georgia, serif; }"
-    : "body { margin: 0 auto; max-width: 40rem; padding: 2rem 1rem; font: 16px/1.6 Georgia, serif; }";
+export function toHtmlDocument(title: string, ops: DeltaOp[]): string {
+  const body = "body { margin: 0 auto; max-width: 40rem; padding: 2rem 1rem; font: 16px/1.6 Georgia, serif; }";
   return `<!doctype html>
 <html lang="en">
 <head>

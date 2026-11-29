@@ -1,4 +1,6 @@
-/** Where page numbers go on the PDF export, remembered in this browser. */
+import { buildPdf } from "./pdfExport";
+
+/** Where page numbers go on the PDF, remembered in this browser. */
 export const NUMBER_POSITIONS = ["none", "bottom-center", "bottom-right", "bottom-left", "top-right", "top-left", "top-center"] as const;
 export type NumberPosition = (typeof NUMBER_POSITIONS)[number];
 
@@ -21,27 +23,29 @@ export function saveNumbers(value: NumberPosition): void {
   catch {}
 }
 
-export function pdfUrl(documentId: string, numbers: NumberPosition): string {
-  return `/api/documents/${documentId}/export?format=pdf&numbers=${numbers}`;
+export interface PdfSource {
+  title: string;
+  ops: { insert?: unknown; attributes?: Record<string, unknown> }[];
+}
+
+function fileName(title: string, fallback: string): string {
+  return `${title.replace(/[\\/:*?"<>|]+/g, "").trim().slice(0, 60) || fallback}.pdf`;
 }
 
 /**
- * Hands the PDF to the phone's share sheet (WhatsApp, Mail, Files…) where
- * there is one; elsewhere it downloads. Same file either way.
+ * Makes the PDF here in the browser and saves it — or, with `share` and a
+ * share sheet available (phones), hands it to WhatsApp, Mail, Files and so on.
  */
-export async function sharePdf(documentId: string, title: string, numbers: NumberPosition): Promise<void> {
-  const url = pdfUrl(documentId, numbers);
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`pdf ${response.status}`);
-  const name = `${(title || documentId).replace(/[\\/:*?"<>|]+/g, "").slice(0, 60) || documentId}.pdf`;
-  const file = new File([await response.blob()], name, { type: "application/pdf" });
-  if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: title || documentId }).catch(() => {});
+export async function exportPdf(documentId: string, source: PdfSource, numbers: NumberPosition, share: boolean): Promise<void> {
+  const blob = await buildPdf(source.title || documentId, source.ops, numbers);
+  const file = new File([blob], fileName(source.title, documentId), { type: "application/pdf" });
+  if (share && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: source.title || documentId }).catch(() => {});
     return;
   }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(file);
-  link.download = name;
+  link.download = file.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10_000);
 }

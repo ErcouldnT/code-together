@@ -44,12 +44,6 @@ RUN npm --prefix client run build
 
 
 FROM base AS runtime
-# Chromium renders the PDF export, so a document prints the same from any
-# device; DejaVu and Noto cover Turkish, Cyrillic and emoji in it.
-RUN apt-get update \
- && apt-get install -y --no-install-recommends chromium fonts-dejavu-core fonts-noto-color-emoji \
- && rm -rf /var/lib/apt/lists/*
-ENV CHROMIUM_PATH=/usr/bin/chromium
 ENV NODE_ENV=production \
     PORT=5000 \
     DATABASE_PATH=/app/data/together.db

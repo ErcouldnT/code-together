@@ -3,7 +3,7 @@ import { chooseLanguage, language, LANGUAGE_NAMES, LANGUAGES, t } from "../i18n"
 import { recentDocuments, type RecentDocument } from "../recent";
 import { setTheme, THEMES, useTheme } from "../theme";
 import { setViewPref, useViewPrefs } from "../viewPrefs";
-import { NUMBER_POSITIONS, pdfUrl, saveNumbers, savedNumbers, sharePdf, type NumberPosition } from "../pdf";
+import { exportPdf, NUMBER_POSITIONS, saveNumbers, savedNumbers, type NumberPosition, type PdfSource } from "../pdf";
 
 /**
  * Everything you can do to a document that is not typing in it: start a new
@@ -19,15 +19,17 @@ interface Props {
   onUnlock?: () => void;
   /** absent for a reader */
   onSetExpiry?: () => void;
+  /** the document's title and contents, read when a PDF is made */
+  getPdfSource?: () => PdfSource | null;
 }
 
 export default function DocumentMenu(
-  { documentId, onShowHistory, onShowAttachments, onNewDocument, onUnlock, onSetExpiry }: Props,
+  { documentId, onShowHistory, onShowAttachments, onNewDocument, onUnlock, onSetExpiry, getPdfSource }: Props,
 ) {
   const theme = useTheme();
   const view = useViewPrefs();
   const [numbers, setNumbers] = useState<NumberPosition>(savedNumbers);
-  const [sharing, setSharing] = useState(false);
+  const [making, setMaking] = useState<"download" | "share" | null>(null);
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<RecentDocument[]>([]);
   const root = useRef<HTMLDivElement>(null);
@@ -110,31 +112,28 @@ export default function DocumentMenu(
           >
             {t("menu.markdown")}
           </a>
-          {/* Rendered on the server, so the file is the same on every
-              device and on paper. */}
-          <a
-            className="menu-item"
-            role="menuitem"
-            href={pdfUrl(documentId, numbers)}
-            onClick={() => setOpen(false)}
-          >
-            {t("menu.pdf")}
-          </a>
-          <button
-            type="button"
-            className="menu-item"
-            role="menuitem"
-            disabled={sharing}
-            onClick={() => {
-              setSharing(true);
-              void sharePdf(documentId, document.title, numbers).finally(() => {
-                setSharing(false);
-                setOpen(false);
-              });
-            }}
-          >
-            {t(sharing ? "menu.pdfPreparing" : "menu.sharePdf")}
-          </button>
+          {/* Made in this browser by pdfmake with its own fonts, so the file
+              is the same on every device and on paper. */}
+          {(["download", "share"] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              className="menu-item"
+              role="menuitem"
+              disabled={making !== null || !getPdfSource}
+              onClick={() => {
+                const source = getPdfSource?.();
+                if (!source) return;
+                setMaking(mode);
+                void exportPdf(documentId, source, numbers, mode === "share").finally(() => {
+                  setMaking(null);
+                  setOpen(false);
+                });
+              }}
+            >
+              {t(making === mode ? "menu.pdfPreparing" : mode === "share" ? "menu.sharePdf" : "menu.pdf")}
+            </button>
+          ))}
           <label className="menu-item menu-select">
             {t("menu.pageNumbers")}
             <select
