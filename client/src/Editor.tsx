@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useParams } from "react-router-dom";
+import TabBar from "./components/TabBar";
 import type { AccessInfo } from "@shared/access";
 import { fetchAccess } from "./access";
 import AttachmentsPanel from "./components/AttachmentsPanel";
@@ -102,12 +103,15 @@ export default function Editor() {
   if (access.info.expired || expired === documentId) return <ExpiredNotice documentId={documentId} />;
   if (!access.info.read) return <UnlockDialog documentId={documentId} reason="view" />;
   return (
-    <DocumentView
-      key={documentId}
-      documentId={documentId}
-      access={access.info}
-      onExpired={() => setExpired(documentId)}
-    />
+    <>
+      <TabBar documentId={documentId} />
+      <DocumentView
+        key={documentId}
+        documentId={documentId}
+        access={access.info}
+        onExpired={() => setExpired(documentId)}
+      />
+    </>
   );
 }
 
