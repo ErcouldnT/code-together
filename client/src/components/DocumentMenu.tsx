@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { chooseLanguage, language, LANGUAGE_NAMES, LANGUAGES, t } from "../i18n";
 import { recentDocuments, type RecentDocument } from "../recent";
+import { setTheme, THEMES, useTheme } from "../theme";
 
 /**
  * Everything you can do to a document that is not typing in it: start a new
@@ -21,6 +22,7 @@ interface Props {
 export default function DocumentMenu(
   { documentId, onShowHistory, onShowAttachments, onNewDocument, onUnlock, onSetExpiry }: Props,
 ) {
+  const theme = useTheme();
   const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<RecentDocument[]>([]);
   const root = useRef<HTMLDivElement>(null);
@@ -168,6 +170,22 @@ export default function DocumentMenu(
               ))}
             </>
           )}
+
+          <p className="menu-heading">{t("menu.theme")}</p>
+          <div className="menu-languages">
+            {THEMES.map((option) => (
+              <button
+                key={option}
+                type="button"
+                className="menu-item"
+                role="menuitemradio"
+                aria-checked={option === theme}
+                onClick={() => setTheme(option)}
+              >
+                {t(`theme.${option}`)}
+              </button>
+            ))}
+          </div>
 
           {/* Picked automatically from the browser; this is for when the
               browser's answer is not the person's. Choosing reloads, because

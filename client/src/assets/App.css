@@ -1,5 +1,17 @@
 :root {
   color-scheme: light dark;
+}
+
+/* A theme picked in the document menu overrides the system one. */
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+:root {
 
   --app-bg: #f3f3f3;
   --sheet-bg: #ffffff;
@@ -33,7 +45,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --app-bg: #16181c;
     --sheet-bg: #1e2126;
     --toolbar-bg: #1a1d21;
@@ -60,6 +72,32 @@
     --tok-del-bg: #67060c;
   }
 }
+  :root[data-theme="dark"] {
+    --app-bg: #16181c;
+    --sheet-bg: #1e2126;
+    --toolbar-bg: #1a1d21;
+    --panel-bg: #23262c;
+    --text: #e6e8ea;
+    --icon: #b8bdc4;
+    --border: #3a3f47;
+    --link: #6cb2ff;
+    --code-bg: #2a2e34;
+    --muted: rgba(255, 255, 255, 0.55);
+    --shadow: 0 0 6px 0 rgba(0, 0, 0, 0.7);
+    --swatch-outline: #ffffff;
+    --accent: #3b82f6;
+
+    --codeblock-bg: #161b22;
+    --codeblock-text: #e6edf3;
+    --tok-comment: #8b949e;
+    --tok-keyword: #ff7b72;
+    --tok-string: #a5d6ff;
+    --tok-number: #79c0ff;
+    --tok-title: #d2a8ff;
+    --tok-tag: #7ee787;
+    --tok-add-bg: #033a16;
+    --tok-del-bg: #67060c;
+  }
 
 *,
 *::before,
@@ -720,10 +758,13 @@ body {
 }
 
 @media (prefers-color-scheme: dark) {
-  .savestate[data-state="offline"] {
+  :root:not([data-theme="light"]) .savestate[data-state="offline"] {
     color: #fbbf24;
   }
 }
+  :root[data-theme="dark"] .savestate[data-state="offline"] {
+    color: #fbbf24;
+  }
 
 .menu {
   position: relative;
@@ -1112,10 +1153,13 @@ a.menu-button {
 }
 
 @media (prefers-color-scheme: dark) {
-  .dialog-primary {
+  :root:not([data-theme="light"]) .dialog-primary {
     color: #0b1220;
   }
 }
+  :root[data-theme="dark"] .dialog-primary {
+    color: #0b1220;
+  }
 
 /* The three languages side by side: one short row instead of three tall ones. */
 .menu-languages {
@@ -1495,18 +1539,29 @@ button.expiry-badge {
 }
 
 @media (prefers-color-scheme: dark) {
-  .expiry-badge {
+  :root:not([data-theme="light"]) .expiry-badge {
     border-color: #6b4e14;
     background-color: #2d2410;
     color: #fbbf24;
   }
 
-  .expiry-badge[data-soon] {
+  :root:not([data-theme="light"]) .expiry-badge[data-soon] {
     border-color: #7a2a2a;
     background-color: #2f1515;
     color: #fca5a5;
   }
 }
+  :root[data-theme="dark"] .expiry-badge {
+    border-color: #6b4e14;
+    background-color: #2d2410;
+    color: #fbbf24;
+  }
+
+  :root[data-theme="dark"] .expiry-badge[data-soon] {
+    border-color: #7a2a2a;
+    background-color: #2f1515;
+    color: #fca5a5;
+  }
 
 .dialog-note-strong {
   color: var(--text);
@@ -1815,10 +1870,13 @@ button.expiry-badge {
 }
 
 @media (prefers-color-scheme: dark) {
-  .admin-ok {
+  :root:not([data-theme="light"]) .admin-ok {
     color: #4ade80;
   }
 }
+  :root[data-theme="dark"] .admin-ok {
+    color: #4ade80;
+  }
 
 @media (max-width: 40em) {
   .admin-main {
@@ -2224,11 +2282,15 @@ button.expiry-badge {
 }
 
 @media (prefers-color-scheme: dark) {
-  .admin-badge-live {
+  :root:not([data-theme="light"]) .admin-badge-live {
     border-color: #4ade80;
     color: #4ade80;
   }
 }
+  :root[data-theme="dark"] .admin-badge-live {
+    border-color: #4ade80;
+    color: #4ade80;
+  }
 
 .admin-pager {
   margin-top: 0.5rem;
