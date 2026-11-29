@@ -12,6 +12,7 @@ import { closeDatabase, runMigrations } from "./db/index.js";
 import { automaticCleanup } from "./cleanup.js";
 import { contentsOf, referencedUploads, storedContents } from "./documents.js";
 import { env, isProduction } from "./env.js";
+import { editRoutes } from "./edits.js";
 import { expireDue, expiryRoutes, pruneTombstones } from "./expiry.js";
 import { toHtmlDocument, toMarkdown } from "./export.js";
 import { closeAllRooms, peekRoom, ROOM_ID, roomStats } from "./rooms.js";
@@ -154,6 +155,7 @@ app.use(adminRoutes());
 
 // Documents that delete themselves. The events reach the socket server
 // lazily, as the attachment notifications below do.
+app.use(editRoutes((id, update) => io.to(id).emit("update", update)));
 app.use(expiryRoutes({
   expired: (id) => roomEvents(io).expired(id),
   changed: (id, expiresAt) => roomEvents(io).changed(id, expiresAt),

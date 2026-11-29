@@ -1,0 +1,12 @@
+{
+  "name": "together-mcp",
+  "private": true,
+  "type": "module",
+  "description": "MCP server for reading and editing code-together documents",
+  "scripts": { "start": "tsx server.ts" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "tsx": "^4.19.0",
+    "zod": "^3.23.0"
+  }
+}
